@@ -328,7 +328,7 @@ function story(i){
   const s=STORY[i];$('st').textContent=s.t;$('ss').textContent=s.s;
   $('sdots').innerHTML=STORY.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');
   $('sback').disabled=i===0;$('snext').textContent=i===STORY.length-1?'Finish':'Next';
-  if(s.p)apply(s.p,i===STORY.length-1);else{ids.forEach(id=>$(id).value=P.A[id]);render();clearInterval(pt);year=0;$('yr').value=0;paint()}
+  if(s.p)apply(s.p,i===STORY.length-1);else{ids.forEach(id=>$(id).value=P.A[id]);render();clearInterval(pt);year=0;$('yr').value=0;paint();document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('hot'));$('vh').textContent='Merger day: the gap opens';$('vh').className='bad';$('vp').textContent='₹110 lent for every ₹100 deposited. Choose a strategy to see what happens next.';$('vd').style.borderColor='#e8452c'}
   if(i===STORY.length-1){year=5;$('yr').value=5;paint()}
 }
 function endStory(){si=-1;$('story').classList.remove('on')}
