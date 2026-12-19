@@ -1,8 +1,11 @@
 # HDFC funding gap simulator
 
-An interactive what-if tool for the HDFC Bank and HDFC Ltd merger case (Case 2, Strategy & Growth).
+An interactive, game-like what-if tool for the HDFC Bank and HDFC Ltd merger case (Case 2, Strategy & Growth).
 
-Drag the sliders, or pick Option A, B, C or the recommended plan, to see how the credit-deposit ratio, net interest margin and market share change over five years after the merger.
+- **Play the story**: a guided walkthrough of Options A, B, C and our plan
+- **Money tanks**: loans vs deposits, with the borrowed gap shown in red
+- **Play 5 years**: animates the credit-deposit ratio and margin year by year
+- **Health meter** and a **beat-our-plan challenge**
 
 Live site: https://atharvakarekar.github.io/HDFC/
 

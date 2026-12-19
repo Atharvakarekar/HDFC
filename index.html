@@ -4,205 +4,346 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HDFC funding gap simulator</title>
-<meta name="claude:search" content="An interactive simulator of the HDFC Bank and HDFC Ltd merger's funding gap. Drag sliders for loan growth, deposit rates and cross-selling, or pick a strategy, and watch the credit-deposit ratio, margin and market share change over five years. Dark navy dashboard with line charts, balance-sheet bars and a strategy comparison table, like a case-competition what-if tool.">
+<meta name="claude:search" content="An interactive, game-like simulator of the HDFC Bank and HDFC Ltd merger's funding gap. Play a guided story, drag sliders for loan growth, deposit rates and cross-selling, and watch money tanks, a bank health meter and animated charts of the credit-deposit ratio and margin over five years. Includes a beat-our-plan challenge and a strategy comparison, like a case-competition what-if dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--soft:#aeb8dc;--blue:#3b4fd8;--teal:#4fc1c6;--yellow:#f7e463;--red:#e8452c}
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--soft:#aeb8dc;--blue:#3b4fd8;--teal:#4fc1c6;--yellow:#f7e463;--red:#e8452c;--redt:#ff7a5f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Red Hat Text',Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:'Red Hat Display',Arial,sans-serif;line-height:1.05;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .scroll{overflow-x:auto}
 button,input{font:inherit}
+.btn{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600;transition:transform .15s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--soft)}
+.btn.hot{background:var(--yellow);border-color:var(--yellow);color:#0b1433}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.good{color:var(--teal)}.warn{color:var(--yellow)}.bad{color:var(--redt)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding:32px 0 20px}
-header h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;max-width:900px}
+header{padding:30px 0 18px}
+header h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;max-width:920px}
 header p{color:var(--soft);max-width:760px;margin:12px 0 0}
-.presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.presets button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
-.presets button[aria-pressed=true]{border-color:var(--yellow);background:var(--yellow);color:#0b1433}
+.top{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.top .sep{width:1px;height:30px;background:var(--line);margin:0 4px}
+#story-btn{background:var(--teal);border-color:var(--teal);color:#0b1433}
 </style>
 <header class="wrap">
 <h1>Loans came overnight. Can deposits catch up?</h1>
-<p>A what-if tool for the HDFC Bank merger. At the merger the bank lent about ₹110 for every ₹100 it held in deposits. Pick a strategy or move the sliders to see the next five years.</p>
-<div class="presets" role="group" aria-label="Strategy presets">
-<button data-p="A">A · Slow loans</button>
-<button data-p="B">B · Pay more for deposits</button>
-<button data-p="C">C · Cross-sell harder</button>
-<button data-p="R">Our recommendation</button>
+<p>At the merger, HDFC Bank lent about ₹110 for every ₹100 people had deposited with it. You are now the CEO. Pick a strategy, or move the sliders, and watch the next five years play out.</p>
+<div class="top" role="group" aria-label="Strategies">
+<button class="btn" id="story-btn">Play the story</button>
+<span class="sep" aria-hidden="true"></span>
+<button class="btn" data-p="A">A · Slow loans</button>
+<button class="btn" data-p="B">B · Pay more for deposits</button>
+<button class="btn" data-p="C">C · Cross-sell harder</button>
+<button class="btn" data-p="R">Our plan</button>
 </div>
 </header>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;padding-bottom:24px}
-@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+#story{position:sticky;top:0;z-index:5;background:var(--yellow);color:#0b1433;display:none}
+#story.on{display:block;animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-100%)}}
+#story .wrap{display:flex;gap:16px;align-items:center;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+#story .txt{flex:1 1 380px}
+#story b{font-family:'Red Hat Display',Arial,sans-serif;font-size:20px;display:block;line-height:1.15}
+#story span{font-size:15px}
+#story .dots{display:flex;gap:6px}
+#story .dots i{width:10px;height:10px;border-radius:50%;background:#0b143340}
+#story .dots i.on{background:#0b1433}
+#story button{min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid #0b1433;background:transparent;color:#0b1433;font-weight:600;cursor:pointer}
+#story button.fill{background:#0b1433;color:var(--yellow)}
+</style>
+<div id="story" role="region" aria-live="polite" aria-label="Story mode">
+<div class="wrap">
+<div class="dots" id="sdots"></div>
+<div class="txt"><b id="st"></b><span id="ss"></span></div>
+<button id="sback">Back</button><button class="fill" id="snext">Next</button><button id="sexit">Exit</button>
+</div>
+</div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;padding-bottom:20px}
+@media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
-.ctrl{margin-bottom:22px}
+.ctrl{margin-bottom:20px}
 .ctrl label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
-.ctrl output{font-family:'Red Hat Display',Arial,sans-serif;font-weight:800;color:var(--yellow);font-size:20px}
+.ctrl output{font-family:'Red Hat Display',Arial,sans-serif;font-weight:800;color:var(--yellow);font-size:20px;transition:transform .2s}
+.ctrl output.bump{transform:scale(1.25)}
 .ctrl small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
 input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:pointer}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
-@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.kpi span{display:block;color:var(--soft);font-size:13px}
-.kpi b{display:block;font-family:'Red Hat Display',Arial,sans-serif;font-size:30px;font-weight:800;line-height:1.1;margin-top:4px}
-.kpi i{font-style:normal;font-size:13px}
-.good{color:var(--teal)}.warn{color:var(--yellow)}.bad{color:#ff7a5f}
-.verdict{border-left:6px solid var(--yellow);padding:12px 16px;background:#0e1838;border-radius:0 12px 12px 0;margin-bottom:16px}
-.verdict h3{font-size:22px;margin-bottom:4px}
-.verdict p{margin:0;color:var(--soft)}
-.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media(max-width:1000px){.charts{grid-template-columns:minmax(0,1fr)}}
-.chart h3{font-size:18px;margin-bottom:2px}
-.chart p{margin:0 0 6px;color:var(--soft);font-size:13px}
-.chart svg{width:100%;height:260px;display:block}
-svg text{font-family:'Red Hat Text',Arial,sans-serif;font-size:12px;fill:var(--soft)}
+.note{color:var(--soft);font-size:13px;margin:0}
+.chal{margin-top:18px;border:2px dashed var(--line);border-radius:14px;padding:14px;transition:border-color .3s,background .3s}
+.chal h3{font-size:18px;margin-bottom:4px}
+.chal p{margin:0;font-size:14px;color:var(--soft)}
+.chal.win{border-color:var(--teal);background:#103a4a;animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.04)}}
 </style>
 <main class="wrap main">
 <section class="card" aria-label="Controls">
-<div class="ctrl"><label for="g1">Loan growth, years 1–2 <output id="o1"></output></label><input type="range" id="g1" min="0" max="25" step="1"><small>India's market grows about 12% a year.</small></div>
+<div class="ctrl"><label for="g1">Loan growth, years 1–2 <output id="o1"></output></label><input type="range" id="g1" min="0" max="25" step="1"><small>How fast you lend while fixing the gap. India's market grows about 12% a year.</small></div>
 <div class="ctrl"><label for="g2">Loan growth, years 3–5 <output id="o2"></output></label><input type="range" id="g2" min="0" max="25" step="1"><small>When to step on the gas again.</small></div>
-<div class="ctrl"><label for="pr">Extra interest paid on deposits <output id="o3"></output></label><input type="range" id="pr" min="0" max="1.5" step="0.25"><small>Pulls savers in fast, but costs margin on every deposit and moves money out of cheap savings accounts.</small></div>
-<div class="ctrl"><label for="cs">Cross-sell push <output id="o4"></output></label><input type="range" id="cs" min="0" max="100" step="10"><small>Savings accounts, cards and insurance for home-loan customers. Builds slowly, over about 3 years.</small></div>
-<p style="color:var(--soft);font-size:13px;margin:0">A simplified teaching model, not a forecast. Starting point and dates are real; the response of deposits and margins is approximate.</p>
+<div class="ctrl"><label for="pr">Extra interest on deposits <output id="o3"></output></label><input type="range" id="pr" min="0" max="1.5" step="0.25"><small>Pulls savers in fast, but every bank copies you and your margin shrinks.</small></div>
+<div class="ctrl"><label for="cs">Cross-sell push <output id="o4"></output></label><input type="range" id="cs" min="0" max="100" step="10"><small>Savings accounts, cards and insurance for home-loan customers. Slow to start, strong later.</small></div>
+<p class="note">A simplified teaching model, not a forecast. The starting point and the white dots are real; the year-by-year response is approximate.</p>
+<div class="chal" id="chal"><h3>Challenge: beat our plan</h3><p id="chalp"></p></div>
 </section>
 
-<section aria-label="Results">
+<style>
+.res{display:grid;gap:16px}
+.hero{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:620px){.hero{grid-template-columns:minmax(0,1fr)}}
+.gauge{text-align:center}
+.gauge svg{width:100%;max-width:230px;height:auto;display:block;margin:0 auto}
+.gauge b{display:block;font-family:'Red Hat Display',Arial,sans-serif;font-size:22px;margin-top:-4px}
+.gauge span{font-size:13px;color:var(--soft)}
+#needle{transition:transform .8s cubic-bezier(.3,1.4,.5,1);transform-origin:115px 115px}
+.verdict{border-left:6px solid var(--yellow);padding:14px 18px;background:#0e1838;border-radius:0 14px 14px 0;transition:border-color .3s}
+.verdict h3{font-size:24px;margin-bottom:6px}
+.verdict p{margin:0;color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi span{display:block;color:var(--soft);font-size:13px}
+.kpi b{display:block;font-family:'Red Hat Display',Arial,sans-serif;font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 2px}
+.kpi i{font-style:normal;font-size:13px;color:var(--soft)}
+</style>
+<section class="res" aria-label="Results">
+<div class="hero">
+<div class="card gauge"><svg viewBox="0 0 230 135" role="img" aria-label="Bank health meter">
+<path d="M20 115 A95 95 0 0 1 67.5 32.7" stroke="#e8452c" stroke-width="18" fill="none"/>
+<path d="M69.5 31.6 A95 95 0 0 1 160.5 31.6" stroke="#f7e463" stroke-width="18" fill="none"/>
+<path d="M162.5 32.7 A95 95 0 0 1 210 115" stroke="#4fc1c6" stroke-width="18" fill="none"/>
+<g id="needle"><line x1="115" y1="115" x2="115" y2="34" stroke="#eef1fb" stroke-width="5" stroke-linecap="round"/></g>
+<circle cx="115" cy="115" r="9" fill="#eef1fb"/>
+</svg><b id="gs"></b><span>Bank health score, year 5</span></div>
+<div class="verdict" id="vd"><h3 id="vh"></h3><p id="vp"></p></div>
+</div>
 <div class="kpis">
 <div class="kpi"><span>CD ratio, year 5</span><b id="k1"></b><i id="k1n"></i></div>
 <div class="kpi"><span>Margin (NIM), year 5</span><b id="k2"></b><i id="k2n"></i></div>
-<div class="kpi"><span>Loan share vs today</span><b id="k3"></b><i id="k3n"></i></div>
+<div class="kpi"><span>Loan market share</span><b id="k3"></b><i id="k3n"></i></div>
 <div class="kpi"><span>5-year interest income</span><b id="k4"></b><i>index, Option A = 100</i></div>
-</div>
-<div class="verdict" id="vd"><h3 id="vh"></h3><p id="vp"></p></div>
-<div class="charts">
-<div class="card chart"><h3>Credit-deposit ratio</h3><p>₹ lent per ₹100 of deposits. Target band 85–90; dots are HDFC Bank's actual figures.</p><svg id="c1" role="img" aria-label="Credit-deposit ratio over five years"></svg></div>
-<div class="card chart"><h3>Net interest margin</h3><p>Profit on lending, %. 4.1% before the merger.</p><svg id="c2" role="img" aria-label="Net interest margin over five years"></svg></div>
 </div>
 </section>
 </main>
 
 <style>
-.band{padding:8px 0 28px}
-.band h2{font-size:clamp(24px,3vw,34px);margin-bottom:6px}
-.band>.wrap>p{color:var(--soft);margin:0 0 16px;max-width:760px}
-.bs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media(max-width:760px){.bs{grid-template-columns:minmax(0,1fr)}}
-.row{margin:10px 0}
-.row span{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
-.bar{height:26px;border-radius:6px;margin-top:4px;transition:width .4s}
-.loan{background:var(--blue)}.dep{background:var(--teal)}
-.gap{font-weight:600;margin:12px 0 0}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--soft);font-weight:600;font-size:13px}
-tr.me td{background:#1a2760}
-td b{font-family:'Red Hat Display',Arial,sans-serif}
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;padding-bottom:24px}
+@media(max-width:880px){.play{grid-template-columns:minmax(0,1fr)}}
+.play h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:4px}
+.play .sub{color:var(--soft);margin:0 0 14px;font-size:14px}
+.tanks{display:flex;gap:28px;justify-content:center;align-items:flex-end;height:270px;padding-top:10px}
+.tank{width:110px;display:flex;flex-direction:column;align-items:center}
+.tube{position:relative;width:100%;height:220px;border:3px solid var(--line);border-top:none;border-radius:0 0 18px 18px;overflow:hidden;background:#0e1838}
+.fill{position:absolute;left:0;right:0;bottom:0;transition:height .6s cubic-bezier(.3,1.2,.5,1)}
+.fill::after{content:"";position:absolute;left:-50%;top:-6px;width:200%;height:12px;background:inherit;border-radius:45%;animation:wave 3s linear infinite;opacity:.7}
+@keyframes wave{to{transform:translateX(25%)}}
+.f-loan{background:var(--blue)}.f-dep{background:var(--teal)}
+.borrow{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,#e8452c 0 8px,#b53621 8px 16px);transition:height .6s,bottom .6s;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;text-align:center}
+.tank b{font-family:'Red Hat Display',Arial,sans-serif;font-size:22px;margin-top:8px}
+.tank span{font-size:13px;color:var(--soft)}
+.gapline{text-align:center;font-weight:600;margin:10px 0 0;min-height:24px}
+.yearbar{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.yearbar input{flex:1 1 200px}
+#yl{font-family:'Red Hat Display',Arial,sans-serif;font-weight:800;color:var(--yellow);font-size:20px;min-width:80px}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.chart h3{font-size:18px;margin-bottom:2px}
+.chart p{margin:0 0 4px;color:var(--soft);font-size:13px}
+.chart svg{width:100%;height:220px;display:block}
+svg text{font-family:'Red Hat Text',Arial,sans-serif;font-size:12px;fill:var(--soft)}
 </style>
-<section class="band">
-<div class="wrap">
-<h2 id="bsh">The balance sheet, now and in year 5</h2>
-<p>Blue is money lent out; teal is money people deposited. Any gap has to be filled with costly borrowing.</p>
-<div class="bs" id="bs"></div>
+<section class="wrap play">
+<div class="card">
+<h2>The money tanks</h2>
+<p class="sub">Blue is money lent out. Teal is money people deposited. If blue is taller, the red striped part must be borrowed at a high cost.</p>
+<div class="tanks">
+<div class="tank"><div class="tube"><div class="fill f-loan" id="tl"></div></div><b id="tlv"></b><span>Loans</span></div>
+<div class="tank"><div class="tube"><div class="fill f-dep" id="td"></div><div class="borrow" id="tb"></div></div><b id="tdv"></b><span>Deposits</span></div>
+</div>
+<p class="gapline" id="gapl"></p>
+</div>
+<div class="card">
+<div class="yearbar"><button class="btn hot" id="playb">Play 5 years</button><input type="range" id="yr" min="0" max="5" step="1" value="5" aria-label="Year"><span id="yl"></span></div>
+<div class="charts">
+<div class="chart"><h3>Credit-deposit ratio</h3><p>₹ lent per ₹100 of deposits. Target band 85–90. White rings are HDFC Bank's real figures.</p><svg id="c1" role="img" aria-label="Credit-deposit ratio over five years"></svg></div>
+<div class="chart"><h3>Net interest margin</h3><p>Profit on lending, %. It was 4.1% before the merger.</p><svg id="c2" role="img" aria-label="Net interest margin over five years"></svg></div>
+</div>
 </div>
 </section>
 
+<style>
+.band{padding:4px 0 36px}
+.band h2{font-size:clamp(22px,2.8vw,32px);margin-bottom:6px}
+.band .sub{color:var(--soft);margin:0 0 16px;max-width:760px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--soft);font-weight:600;font-size:13px}
+tr{cursor:pointer;transition:background .2s}
+tbody tr:hover{background:#18245a}
+tr.me td{background:#1d2b6b}
+td b{font-family:'Red Hat Display',Arial,sans-serif}
+.mini{display:inline-block;width:90px;height:10px;border-radius:5px;background:#0e1838;vertical-align:middle;margin-right:8px;overflow:hidden}
+.mini i{display:block;height:100%;border-radius:5px}
+</style>
 <section class="band">
 <div class="wrap">
 <h2>Every strategy, side by side</h2>
-<p>The same five years under each preset. No single lever wins on every count; the recommendation trades a little growth early for a safe ratio and a healthy margin later.</p>
-<div class="card scroll"><table><thead><tr><th>Strategy</th><th>CD ratio, yr 5</th><th>NIM, yr 5</th><th>Loan share</th><th>5-yr income</th><th>Verdict</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="sub">Each lever alone fails somewhere. Click a row to load it. Our plan trades a little growth early for a safe ratio and a healthy margin later.</p>
+<div class="card scroll"><table><thead><tr><th>Strategy</th><th>Health score</th><th>CD ratio, yr 5</th><th>NIM, yr 5</th><th>Market share</th><th>Verdict</th></tr></thead><tbody id="tbl"></tbody></table></div>
 </div>
 </section>
 
 <script>
 {
-const P={A:{g1:6,g2:6,pr:0,cs:0,n:'A · Slow loans'},B:{g1:16,g2:16,pr:1,cs:0,n:'B · Pay more for deposits'},C:{g1:12,g2:12,pr:0,cs:100,n:'C · Cross-sell harder'},R:{g1:7,g2:16,pr:0.25,cs:100,n:'Our recommendation'}};
+const P={A:{g1:6,g2:6,pr:0,cs:0,n:'A · Slow loans'},B:{g1:16,g2:16,pr:1,cs:0,n:'B · Pay more for deposits'},C:{g1:12,g2:12,pr:0,cs:100,n:'C · Cross-sell harder'},R:{g1:7,g2:16,pr:0.25,cs:100,n:'Our plan'}};
+const STORY=[
+ {p:null,t:'The merger day: 1 July 2023',s:'HDFC Ltd brought a mountain of home loans but almost no deposits. The bank now lends ₹110 for every ₹100 it holds. That gap is filled with expensive borrowing.'},
+ {p:'A',t:'Option A: slow down lending',s:'The ratio falls fast, but by year 5 it overshoots to 80%. Deposits sit idle and the bank loses a big slice of the loan market.'},
+ {p:'B',t:'Option B: pay more for deposits',s:'Growth continues, but every bank copies the higher rate. The margin crashes towards 2.5%. A price war nobody wins.'},
+ {p:'C',t:'Option C: cross-sell harder',s:'The best margin of all, but it is slow. The ratio stays above 100% for two years and ends still above target.'},
+ {p:'R',t:'Our plan: fix funding first, then grow',s:'Slow loans for two years, cross-sell from day one, then grow again. The ratio lands in the 85–90 band, the margin holds and market share is kept.'},
+ {p:'R',t:'And it really happened',s:'The white rings are HDFC Bank\u2019s real numbers: about 110% at the merger and about 96% by March 2025. The bank followed this path.'}
+];
 const $=id=>document.getElementById(id);
 const ids=['g1','g2','pr','cs'];
 const MKT=0.12;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-function sim(s){
-  let L=110,D=100,casa=32,inc=0;const cd=[1.10],nim=[],ld=[[L,D]];
-  const n0=calcNim(1.10,32,s.pr);nim.push(n0);
-  for(let t=1;t<=5;t++){
-    const ramp=Math.min(t/3,1);
-    const gL=(t<=2?s.g1:s.g2)/100;
-    const gD=0.13+s.pr*0.06+ramp*(s.cs/100)*0.04;
-    const L0=L;L*=1+gL;D*=1+gD;
-    casa+=ramp*(s.cs/100)*1.5-s.pr*2;casa=Math.max(20,Math.min(45,casa));
-    const r=L/D,m=calcNim(r,casa,s.pr);
-    cd.push(r);nim.push(m);ld.push([L,D]);inc+=(L+L0)/2*m/100;
-  }
-  const share=L/(110*(1+MKT)**5)*100;
-  return {cd,nim,ld,inc,share};
-}
 function calcNim(r,casa,pr){return Math.max(1.5,3.9-1.8*Math.max(0,r-0.85)-pr*0.8+(casa-32)*0.04)}
+function sim(s){
+  let L=110,D=100,casa=32,inc=0;const cd=[1.10],nim=[calcNim(1.10,32,s.pr)],ld=[[L,D]];
+  for(let t=1;t<=5;t++){
+    const ramp=Math.min(t/3,1),gL=(t<=2?s.g1:s.g2)/100,gD=0.13+s.pr*0.06+ramp*(s.cs/100)*0.04;
+    const L0=L;L*=1+gL;D*=1+gD;
+    casa=clamp(casa+ramp*(s.cs/100)*1.5-s.pr*2,20,45);
+    const r=L/D,m=calcNim(r,casa,s.pr);cd.push(r);nim.push(m);ld.push([L,D]);inc+=(L+L0)/2*m/100;
+  }
+  const share=L/(110*(1+MKT)**5)*100,r5=cd[5]*100,m5=nim[5];
+  const sR=clamp(100-Math.max(0,Math.abs(r5-87.5)-2.5)*10,0,100),sN=clamp((m5-2.5)/1.5*100,0,100),sS=clamp((share-70)/30*100,0,100);
+  const over=cd.slice(1).filter(v=>v>1).length;
+  const score=Math.round(clamp(0.4*sR+0.3*sN+0.3*sS-over*8,0,100));
+  return {cd,nim,ld,inc,share,score};
+}
 function verdict(x){
   const r=x.cd[5]*100,m=x.nim[5];
   if(r>100)return['bad','Still lending more than it holds','The ratio stays above 100%, so the bank keeps leaning on costly borrowing and regulators stay uneasy.'];
-  if(m<3.2)return['bad','Safe ratio, but the margin is gone','Deposits were bought with high rates. Every bank matches them, so profit per loan collapses.'];
+  if(m<3.2)return['bad','Safe ratio, but the margin is gone','Deposits were bought with high rates. Every bank matched them, so profit per loan collapsed.'];
   if(r<82)return['warn','Too cautious','Deposits pile up with nowhere to lend them, and rivals take the loan market.'];
   if(x.share<90)return['warn','Safe, but shrinking','The ratio is fixed, but the bank has lost a big slice of the loan market.'];
-  if(r>92)return['warn','Getting there','Margin is healthy but the ratio is not yet back to the 85–90 target.'];
+  if(r>92||x.cd[2]>1)return['warn','Getting there, slowly','The margin is healthy, but the ratio stayed risky for too long or is not yet in the 85–90 target.'];
   return['good','Balanced: safe and growing','The ratio is back near the target, the margin holds, and the bank keeps its share of the market.'];
 }
-const base=sim(P.A).inc;
+const base=sim(P.A).inc,PLAN=sim(P.R).score;
 
+/* tween helper */
+let shown=null,tw=0;
+function tween(to,ms){
+  cancelAnimationFrame(tw);
+  const from=shown||to,t0=performance.now();
+  const mix=(a,b,k)=>a+(b-a)*k;
+  const step=n=>{
+    const k=Math.min(1,(n-t0)/ms),e=1-(1-k)**3;
+    shown={cd:to.cd.map((v,i)=>mix(from.cd[i],v,e)),nim:to.nim.map((v,i)=>mix(from.nim[i],v,e)),ld:to.ld.map((p,i)=>[mix(from.ld[i][0],p[0],e),mix(from.ld[i][1],p[1],e)]),share:mix(from.share,to.share,e),inc:mix(from.inc,to.inc,e),score:mix(from.score,to.score,e)};
+    paint();
+    if(k<1)tw=requestAnimationFrame(step);
+  };
+  tw=requestAnimationFrame(step);
+}
+
+let year=5,cur=null;
 function line(svg,series,opt){
-  const W=svg.clientWidth||600,H=260,pl=42,pr=14,pt=14,pb=30;
-  const x=i=>pl+(W-pl-pr)*i/5,y=v=>pt+(H-pt-pb)*(1-(v-opt.min)/(opt.max-opt.min));
+  const W=svg.clientWidth||600,H=220,pl=42,pr=14,pt=14,pb=28;
+  const x=i=>pl+(W-pl-pr)*i/5,y=v=>pt+(H-pt-pb)*(1-(clamp(v,opt.min,opt.max)-opt.min)/(opt.max-opt.min));
   let h='';
   if(opt.band)h+=`<rect x="${pl}" y="${y(opt.band[1])}" width="${W-pl-pr}" height="${y(opt.band[0])-y(opt.band[1])}" fill="#4fc1c6" opacity=".16"/><text x="${W-pr-4}" y="${y(opt.band[1])+14}" text-anchor="end" fill="#4fc1c6">target</text>`;
-  for(const v of opt.ticks){h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#26346b"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}${opt.unit}</text>`}
+  for(const v of opt.ticks)h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#26346b"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}${opt.unit}</text>`;
   if(opt.danger)h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(opt.danger)}" y2="${y(opt.danger)}" stroke="#e8452c" stroke-dasharray="5 4"/><text x="${pl+6}" y="${y(opt.danger)-6}" fill="#ff7a5f">${opt.dangerLabel}</text>`;
-  for(let i=0;i<=5;i++)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${i?'Yr '+i:'Merger'}</text>`;
-  h+=`<polyline points="${series.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="#f7e463" stroke-width="3.5" stroke-linejoin="round"/>`;
-  series.forEach((v,i)=>h+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#f7e463"/>`);
-  const last=series[5];h+=`<text x="${x(5)-8}" y="${y(last)-10}" text-anchor="end" fill="#f7e463" font-weight="600">${last.toFixed(opt.dp)}${opt.unit}</text>`;
-  (opt.actual||[]).forEach(a=>h+=`<circle cx="${x(a[0])}" cy="${y(a[1])}" r="6" fill="none" stroke="#eef1fb" stroke-width="2"/><text x="${x(a[0])+10}" y="${y(a[1])+16}" fill="#eef1fb">${a[2]}</text>`);
+  for(let i=0;i<=5;i++)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" ${i===year?'fill="#f7e463" font-weight="600"':''}>${i?'Yr '+i:'Merger'}</text>`;
+  const pts=series.slice(0,year+1);
+  h+=`<polyline points="${pts.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="#f7e463" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach((v,i)=>h+=`<circle cx="${x(i)}" cy="${y(v)}" r="${i===year?7:4.5}" fill="#f7e463"/>`);
+  const lv=pts[year];h+=`<text x="${x(year)+(year>3?-10:10)}" y="${y(lv)-12}" text-anchor="${year>3?'end':'start'}" fill="#f7e463" font-weight="600" font-size="14">${lv.toFixed(opt.dp)}${opt.unit}</text>`;
+  (opt.actual||[]).forEach(a=>h+=`<circle cx="${x(a[0])}" cy="${y(a[1])}" r="7" fill="none" stroke="#eef1fb" stroke-width="2"/><text x="${x(a[0])+11}" y="${y(a[1])+18}" fill="#eef1fb">${a[2]}</text>`);
   svg.innerHTML=h;
 }
 
-let cur;
-function render(){
+function paint(){
+  const x=shown;if(!x)return;
+  line($('c1'),x.cd.map(v=>v*100),{min:70,max:120,ticks:[70,80,90,100,110,120],unit:'%',dp:0,band:[85,90],danger:100,dangerLabel:'100%: lends more than it holds',actual:[[0,110,'Jul 2023'],[1.75,96,'Mar 2025']]});
+  line($('c2'),x.nim,{min:2,max:4.4,ticks:[2,2.5,3,3.5,4],unit:'%',dp:2,danger:4.1,dangerLabel:'4.1% before merger'});
+  const [L,D]=x.ld[year],mx=200,hL=clamp(L/mx*100,0,100),hD=clamp(D/mx*100,0,100);
+  $('tl').style.height=hL+'%';$('td').style.height=hD+'%';
+  const gap=L-D;
+  if(gap>0){$('tb').style.bottom=hD+'%';$('tb').style.height=(hL-hD)+'%';$('tb').textContent=gap>8?'borrowed':''}else{$('tb').style.height='0';$('tb').textContent=''}
+  $('tlv').textContent='₹'+L.toFixed(0);$('tdv').textContent='₹'+D.toFixed(0);
+  $('gapl').innerHTML=gap>0.5?`<span class="bad">Gap of ₹${gap.toFixed(0)} borrowed at a high cost</span>`:`<span class="good">No gap: ₹${(-gap).toFixed(0)} of deposits spare to lend</span>`;
+  $('yl').textContent=year?'Year '+year:'Merger';
+  const r=x.cd[5]*100,m=x.nim[5],sc=Math.round(x.score);
+  $('k1').textContent=r.toFixed(0)+'%';$('k1').className=r>100?'bad':r>92||r<82?'warn':'good';$('k1n').textContent=r>100?'above 100%: risky':r<82?'deposits sitting idle':r>92?'above target':'in the target band';
+  $('k2').textContent=m.toFixed(2)+'%';$('k2').className=m<3.2?'bad':m<3.6?'warn':'good';$('k2n').textContent=(m>=3.4?'+':'')+(m-3.4).toFixed(2)+' vs 3.4% at merger';
+  $('k3').textContent=x.share.toFixed(0);$('k3').className=x.share<90?'warn':'good';$('k3n').textContent=x.share>=99?'keeping its share':'losing share to rivals';
+  $('k4').textContent=(x.inc/base*100).toFixed(0);
+  $('needle').style.transform=`rotate(${-90+sc*1.8}deg)`;
+  $('gs').textContent=sc+' · '+(sc>=80?'Healthy':sc>=50?'Recovering':'Stressed');
+  $('gs').className=sc>=80?'good':sc>=50?'warn':'bad';
+}
+
+function render(fast){
   const s={g1:+$('g1').value,g2:+$('g2').value,pr:+$('pr').value,cs:+$('cs').value};
   $('o1').textContent=s.g1+'%';$('o2').textContent=s.g2+'%';$('o3').textContent='+'+s.pr.toFixed(2)+'%';$('o4').textContent=s.cs+'%';
   let match=null;for(const k in P){const p=P[k];if(p.g1==s.g1&&p.g2==s.g2&&p.pr==s.pr&&p.cs==s.cs)match=k}
-  document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===match));
-  const x=sim(s);cur=x;
-  const r=x.cd[5]*100,m=x.nim[5];
-  $('k1').textContent=r.toFixed(0)+'%';$('k1').className=r>100?'bad':r>92||r<82?'warn':'good';$('k1n').textContent=r>100?'above 100%, risky':r<82?'deposits sitting idle':r>92?'above target':'in target range';
-  $('k2').textContent=m.toFixed(2)+'%';$('k2').className=m<3.2?'bad':m<3.6?'warn':'good';$('k2n').textContent=(m-3.4>=0?'+':'')+(m-3.4).toFixed(2)+' vs 3.4% at merger';
-  $('k3').textContent=x.share.toFixed(0);$('k3').className=x.share<90?'warn':'good';$('k3n').textContent=x.share>=100?'gaining share':'losing share';
-  $('k4').textContent=(x.inc/base*100).toFixed(0);
-  const v=verdict(x);$('vh').textContent=v[1];$('vh').className=v[0];$('vp').textContent=v[2];
+  document.querySelectorAll('[data-p]').forEach(b=>{b.classList.toggle('hot',b.dataset.p===match);b.setAttribute('aria-pressed',b.dataset.p===match)});
+  cur=sim(s);tween(cur,fast?250:700);
+  const v=verdict(cur);$('vh').textContent=v[1];$('vh').className=v[0];$('vp').textContent=v[2];
   $('vd').style.borderColor=v[0]=='good'?'#4fc1c6':v[0]=='bad'?'#e8452c':'#f7e463';
-  draw();
-  const bar=(lab,[L,D])=>{const mx=Math.max(L,D);const g=L-D;return `<div class="card"><h3 style="font-size:18px">${lab}</h3><div class="row"><span>Loans <b>₹${L.toFixed(0)}</b></span><div class="bar loan" style="width:${L/mx*100}%"></div></div><div class="row"><span>Deposits <b>₹${D.toFixed(0)}</b></span><div class="bar dep" style="width:${D/mx*100}%"></div></div><p class="gap ${g>0?'bad':'good'}">${g>0?'Gap of ₹'+g.toFixed(0)+' filled by costly borrowing':'No gap: ₹'+(-g).toFixed(0)+' of deposits spare to lend'}</p></div>`};
-  $('bs').innerHTML=bar('At the merger (index)',x.ld[0])+bar('Year 5 under this plan',x.ld[5]);
-  $('tb').innerHTML=Object.entries(P).map(([k,p])=>{const y=sim(p),vv=verdict(y);return `<tr class="${k===match?'me':''}"><td><b>${p.n}</b></td><td>${(y.cd[5]*100).toFixed(0)}%</td><td>${y.nim[5].toFixed(2)}%</td><td>${y.share.toFixed(0)}</td><td>${(y.inc/base*100).toFixed(0)}</td><td class="${vv[0]}">${vv[1]}</td></tr>`}).join('');
+  const ch=$('chal'),won=cur.score>PLAN||(cur.score===PLAN&&!match);
+  if(match==='R')$('chalp').textContent=`Our plan scores ${PLAN}. Move the sliders and try to beat it.`;
+  else if(cur.score>PLAN){$('chalp').innerHTML=`<b class="good">You beat our plan: ${cur.score} vs ${PLAN}.</b> Tell us what you would do differently.`}
+  else $('chalp').textContent=`Your score: ${cur.score}. Our plan: ${PLAN}. ${cur.score>=PLAN-5?'So close.':'Keep trying.'}`;
+  if(cur.score>PLAN&&!ch.classList.contains('win')){ch.classList.add('win')}else if(cur.score<=PLAN)ch.classList.remove('win');
+  $('tbl').innerHTML=Object.entries(P).map(([k,p])=>{const y=sim(p),vv=verdict(y),c=y.score>=80?'#4fc1c6':y.score>=50?'#f7e463':'#e8452c';return `<tr class="${k===match?'me':''}" data-row="${k}"><td><b>${p.n}</b></td><td><span class="mini"><i style="width:${y.score}%;background:${c}"></i></span>${y.score}</td><td>${(y.cd[5]*100).toFixed(0)}%</td><td>${y.nim[5].toFixed(2)}%</td><td>${y.share.toFixed(0)}</td><td class="${vv[0]}">${vv[1]}</td></tr>`}).join('');
 }
-function draw(){
-  if(!cur)return;
-  line($('c1'),cur.cd.map(v=>v*100),{min:70,max:120,ticks:[70,80,90,100,110,120],unit:'%',dp:0,band:[85,90],danger:100,dangerLabel:'100%: lends more than it holds',actual:[[0,110,'Jul 2023: ~110%'],[1.75,96,'Mar 2025: ~96%']]});
-  line($('c2'),cur.nim,{min:2,max:4.4,ticks:[2,2.5,3,3.5,4],unit:'%',dp:2,danger:4.1,dangerLabel:'4.1% before merger'});
+
+function apply(k,keepYear){const p=P[k];ids.forEach(i=>$(i).value=p[i]);render();if(!keepYear)playYears()}
+let pt=0;
+function playYears(){
+  clearInterval(pt);year=0;$('yr').value=0;paint();
+  pt=setInterval(()=>{year++;$('yr').value=year;paint();if(year>=5)clearInterval(pt)},550);
 }
-function apply(k){const p=P[k];ids.forEach(i=>$(i).value=p[i]);render()}
-document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.p)));
-ids.forEach(i=>$(i).addEventListener('input',render));
-const ro=new ResizeObserver(draw);ro.observe($('c1'));
+
+/* story */
+let si=-1,stimer=0;
+function story(i){
+  si=i;clearTimeout(stimer);
+  $('story').classList.add('on');
+  const s=STORY[i];$('st').textContent=s.t;$('ss').textContent=s.s;
+  $('sdots').innerHTML=STORY.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');
+  $('sback').disabled=i===0;$('snext').textContent=i===STORY.length-1?'Finish':'Next';
+  if(s.p)apply(s.p,i===STORY.length-1);else{ids.forEach(id=>$(id).value=P.A[id]);render();clearInterval(pt);year=0;$('yr').value=0;paint()}
+  if(i===STORY.length-1){year=5;$('yr').value=5;paint()}
+}
+function endStory(){si=-1;$('story').classList.remove('on')}
+$('story-btn').addEventListener('click',()=>{story(0);scrollTo({top:0,behavior:'smooth'})});
+$('snext').addEventListener('click',()=>si<STORY.length-1?story(si+1):endStory());
+$('sback').addEventListener('click',()=>si>0&&story(si-1));
+$('sexit').addEventListener('click',endStory);
+addEventListener('keydown',e=>{if(si<0)return;if(e.key==='ArrowRight')$('snext').click();if(e.key==='ArrowLeft')$('sback').click();if(e.key==='Escape')endStory()});
+
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{endStory();apply(b.dataset.p)}));
+$('tbl').addEventListener('click',e=>{const r=e.target.closest('[data-row]');if(r){endStory();apply(r.dataset.row);scrollTo({top:0,behavior:'smooth'})}});
+ids.forEach((i,n)=>$(i).addEventListener('input',()=>{const o=$('o'+(n+1));o.classList.add('bump');setTimeout(()=>o.classList.remove('bump'),180);clearInterval(pt);year=5;$('yr').value=5;render(true)}));
+$('yr').addEventListener('input',()=>{clearInterval(pt);year=+$('yr').value;paint()});
+$('playb').addEventListener('click',playYears);
+const ro=new ResizeObserver(paint);ro.observe($('c1'));
 apply('R');
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
