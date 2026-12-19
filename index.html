@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HDFC funding gap simulator</title>
+<meta name="claude:search" content="An interactive simulator of the HDFC Bank and HDFC Ltd merger's funding gap. Drag sliders for loan growth, deposit rates and cross-selling, or pick a strategy, and watch the credit-deposit ratio, margin and market share change over five years. Dark navy dashboard with line charts, balance-sheet bars and a strategy comparison table, like a case-competition what-if tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--soft:#aeb8dc;--blue:#3b4fd8;--teal:#4fc1c6;--yellow:#f7e463;--red:#e8452c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Red Hat Text',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Red Hat Display',Arial,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:32px 0 20px}
+header h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;max-width:900px}
+header p{color:var(--soft);max-width:760px;margin:12px 0 0}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.presets button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.presets button[aria-pressed=true]{border-color:var(--yellow);background:var(--yellow);color:#0b1433}
+</style>
+<header class="wrap">
+<h1>Loans came overnight. Can deposits catch up?</h1>
+<p>A what-if tool for the HDFC Bank merger. At the merger the bank lent about ₹110 for every ₹100 it held in deposits. Pick a strategy or move the sliders to see the next five years.</p>
+<div class="presets" role="group" aria-label="Strategy presets">
+<button data-p="A">A · Slow loans</button>
+<button data-p="B">B · Pay more for deposits</button>
+<button data-p="C">C · Cross-sell harder</button>
+<button data-p="R">Our recommendation</button>
+</div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;padding-bottom:24px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.ctrl{margin-bottom:22px}
+.ctrl label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.ctrl output{font-family:'Red Hat Display',Arial,sans-serif;font-weight:800;color:var(--yellow);font-size:20px}
+.ctrl small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi span{display:block;color:var(--soft);font-size:13px}
+.kpi b{display:block;font-family:'Red Hat Display',Arial,sans-serif;font-size:30px;font-weight:800;line-height:1.1;margin-top:4px}
+.kpi i{font-style:normal;font-size:13px}
+.good{color:var(--teal)}.warn{color:var(--yellow)}.bad{color:#ff7a5f}
+.verdict{border-left:6px solid var(--yellow);padding:12px 16px;background:#0e1838;border-radius:0 12px 12px 0;margin-bottom:16px}
+.verdict h3{font-size:22px;margin-bottom:4px}
+.verdict p{margin:0;color:var(--soft)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1000px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart h3{font-size:18px;margin-bottom:2px}
+.chart p{margin:0 0 6px;color:var(--soft);font-size:13px}
+.chart svg{width:100%;height:260px;display:block}
+svg text{font-family:'Red Hat Text',Arial,sans-serif;font-size:12px;fill:var(--soft)}
+</style>
+<main class="wrap main">
+<section class="card" aria-label="Controls">
+<div class="ctrl"><label for="g1">Loan growth, years 1–2 <output id="o1"></output></label><input type="range" id="g1" min="0" max="25" step="1"><small>India's market grows about 12% a year.</small></div>
+<div class="ctrl"><label for="g2">Loan growth, years 3–5 <output id="o2"></output></label><input type="range" id="g2" min="0" max="25" step="1"><small>When to step on the gas again.</small></div>
+<div class="ctrl"><label for="pr">Extra interest paid on deposits <output id="o3"></output></label><input type="range" id="pr" min="0" max="1.5" step="0.25"><small>Pulls savers in fast, but costs margin on every deposit and moves money out of cheap savings accounts.</small></div>
+<div class="ctrl"><label for="cs">Cross-sell push <output id="o4"></output></label><input type="range" id="cs" min="0" max="100" step="10"><small>Savings accounts, cards and insurance for home-loan customers. Builds slowly, over about 3 years.</small></div>
+<p style="color:var(--soft);font-size:13px;margin:0">A simplified teaching model, not a forecast. Starting point and dates are real; the response of deposits and margins is approximate.</p>
+</section>
+
+<section aria-label="Results">
+<div class="kpis">
+<div class="kpi"><span>CD ratio, year 5</span><b id="k1"></b><i id="k1n"></i></div>
+<div class="kpi"><span>Margin (NIM), year 5</span><b id="k2"></b><i id="k2n"></i></div>
+<div class="kpi"><span>Loan share vs today</span><b id="k3"></b><i id="k3n"></i></div>
+<div class="kpi"><span>5-year interest income</span><b id="k4"></b><i>index, Option A = 100</i></div>
+</div>
+<div class="verdict" id="vd"><h3 id="vh"></h3><p id="vp"></p></div>
+<div class="charts">
+<div class="card chart"><h3>Credit-deposit ratio</h3><p>₹ lent per ₹100 of deposits. Target band 85–90; dots are HDFC Bank's actual figures.</p><svg id="c1" role="img" aria-label="Credit-deposit ratio over five years"></svg></div>
+<div class="card chart"><h3>Net interest margin</h3><p>Profit on lending, %. 4.1% before the merger.</p><svg id="c2" role="img" aria-label="Net interest margin over five years"></svg></div>
+</div>
+</section>
+</main>
+
+<style>
+.band{padding:8px 0 28px}
+.band h2{font-size:clamp(24px,3vw,34px);margin-bottom:6px}
+.band>.wrap>p{color:var(--soft);margin:0 0 16px;max-width:760px}
+.bs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.bs{grid-template-columns:minmax(0,1fr)}}
+.row{margin:10px 0}
+.row span{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.bar{height:26px;border-radius:6px;margin-top:4px;transition:width .4s}
+.loan{background:var(--blue)}.dep{background:var(--teal)}
+.gap{font-weight:600;margin:12px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--soft);font-weight:600;font-size:13px}
+tr.me td{background:#1a2760}
+td b{font-family:'Red Hat Display',Arial,sans-serif}
+</style>
+<section class="band">
+<div class="wrap">
+<h2 id="bsh">The balance sheet, now and in year 5</h2>
+<p>Blue is money lent out; teal is money people deposited. Any gap has to be filled with costly borrowing.</p>
+<div class="bs" id="bs"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Every strategy, side by side</h2>
+<p>The same five years under each preset. No single lever wins on every count; the recommendation trades a little growth early for a safe ratio and a healthy margin later.</p>
+<div class="card scroll"><table><thead><tr><th>Strategy</th><th>CD ratio, yr 5</th><th>NIM, yr 5</th><th>Loan share</th><th>5-yr income</th><th>Verdict</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+</section>
+
+<script>
+{
+const P={A:{g1:6,g2:6,pr:0,cs:0,n:'A · Slow loans'},B:{g1:16,g2:16,pr:1,cs:0,n:'B · Pay more for deposits'},C:{g1:12,g2:12,pr:0,cs:100,n:'C · Cross-sell harder'},R:{g1:7,g2:16,pr:0.25,cs:100,n:'Our recommendation'}};
+const $=id=>document.getElementById(id);
+const ids=['g1','g2','pr','cs'];
+const MKT=0.12;
+
+function sim(s){
+  let L=110,D=100,casa=32,inc=0;const cd=[1.10],nim=[],ld=[[L,D]];
+  const n0=calcNim(1.10,32,s.pr);nim.push(n0);
+  for(let t=1;t<=5;t++){
+    const ramp=Math.min(t/3,1);
+    const gL=(t<=2?s.g1:s.g2)/100;
+    const gD=0.13+s.pr*0.06+ramp*(s.cs/100)*0.04;
+    const L0=L;L*=1+gL;D*=1+gD;
+    casa+=ramp*(s.cs/100)*1.5-s.pr*2;casa=Math.max(20,Math.min(45,casa));
+    const r=L/D,m=calcNim(r,casa,s.pr);
+    cd.push(r);nim.push(m);ld.push([L,D]);inc+=(L+L0)/2*m/100;
+  }
+  const share=L/(110*(1+MKT)**5)*100;
+  return {cd,nim,ld,inc,share};
+}
+function calcNim(r,casa,pr){return Math.max(1.5,3.9-1.8*Math.max(0,r-0.85)-pr*0.8+(casa-32)*0.04)}
+function verdict(x){
+  const r=x.cd[5]*100,m=x.nim[5];
+  if(r>100)return['bad','Still lending more than it holds','The ratio stays above 100%, so the bank keeps leaning on costly borrowing and regulators stay uneasy.'];
+  if(m<3.2)return['bad','Safe ratio, but the margin is gone','Deposits were bought with high rates. Every bank matches them, so profit per loan collapses.'];
+  if(r<82)return['warn','Too cautious','Deposits pile up with nowhere to lend them, and rivals take the loan market.'];
+  if(x.share<90)return['warn','Safe, but shrinking','The ratio is fixed, but the bank has lost a big slice of the loan market.'];
+  if(r>92)return['warn','Getting there','Margin is healthy but the ratio is not yet back to the 85–90 target.'];
+  return['good','Balanced: safe and growing','The ratio is back near the target, the margin holds, and the bank keeps its share of the market.'];
+}
+const base=sim(P.A).inc;
+
+function line(svg,series,opt){
+  const W=svg.clientWidth||600,H=260,pl=42,pr=14,pt=14,pb=30;
+  const x=i=>pl+(W-pl-pr)*i/5,y=v=>pt+(H-pt-pb)*(1-(v-opt.min)/(opt.max-opt.min));
+  let h='';
+  if(opt.band)h+=`<rect x="${pl}" y="${y(opt.band[1])}" width="${W-pl-pr}" height="${y(opt.band[0])-y(opt.band[1])}" fill="#4fc1c6" opacity=".16"/><text x="${W-pr-4}" y="${y(opt.band[1])+14}" text-anchor="end" fill="#4fc1c6">target</text>`;
+  for(const v of opt.ticks){h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#26346b"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}${opt.unit}</text>`}
+  if(opt.danger)h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(opt.danger)}" y2="${y(opt.danger)}" stroke="#e8452c" stroke-dasharray="5 4"/><text x="${pl+6}" y="${y(opt.danger)-6}" fill="#ff7a5f">${opt.dangerLabel}</text>`;
+  for(let i=0;i<=5;i++)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${i?'Yr '+i:'Merger'}</text>`;
+  h+=`<polyline points="${series.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="#f7e463" stroke-width="3.5" stroke-linejoin="round"/>`;
+  series.forEach((v,i)=>h+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#f7e463"/>`);
+  const last=series[5];h+=`<text x="${x(5)-8}" y="${y(last)-10}" text-anchor="end" fill="#f7e463" font-weight="600">${last.toFixed(opt.dp)}${opt.unit}</text>`;
+  (opt.actual||[]).forEach(a=>h+=`<circle cx="${x(a[0])}" cy="${y(a[1])}" r="6" fill="none" stroke="#eef1fb" stroke-width="2"/><text x="${x(a[0])+10}" y="${y(a[1])+16}" fill="#eef1fb">${a[2]}</text>`);
+  svg.innerHTML=h;
+}
+
+let cur;
+function render(){
+  const s={g1:+$('g1').value,g2:+$('g2').value,pr:+$('pr').value,cs:+$('cs').value};
+  $('o1').textContent=s.g1+'%';$('o2').textContent=s.g2+'%';$('o3').textContent='+'+s.pr.toFixed(2)+'%';$('o4').textContent=s.cs+'%';
+  let match=null;for(const k in P){const p=P[k];if(p.g1==s.g1&&p.g2==s.g2&&p.pr==s.pr&&p.cs==s.cs)match=k}
+  document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===match));
+  const x=sim(s);cur=x;
+  const r=x.cd[5]*100,m=x.nim[5];
+  $('k1').textContent=r.toFixed(0)+'%';$('k1').className=r>100?'bad':r>92||r<82?'warn':'good';$('k1n').textContent=r>100?'above 100%, risky':r<82?'deposits sitting idle':r>92?'above target':'in target range';
+  $('k2').textContent=m.toFixed(2)+'%';$('k2').className=m<3.2?'bad':m<3.6?'warn':'good';$('k2n').textContent=(m-3.4>=0?'+':'')+(m-3.4).toFixed(2)+' vs 3.4% at merger';
+  $('k3').textContent=x.share.toFixed(0);$('k3').className=x.share<90?'warn':'good';$('k3n').textContent=x.share>=100?'gaining share':'losing share';
+  $('k4').textContent=(x.inc/base*100).toFixed(0);
+  const v=verdict(x);$('vh').textContent=v[1];$('vh').className=v[0];$('vp').textContent=v[2];
+  $('vd').style.borderColor=v[0]=='good'?'#4fc1c6':v[0]=='bad'?'#e8452c':'#f7e463';
+  draw();
+  const bar=(lab,[L,D])=>{const mx=Math.max(L,D);const g=L-D;return `<div class="card"><h3 style="font-size:18px">${lab}</h3><div class="row"><span>Loans <b>₹${L.toFixed(0)}</b></span><div class="bar loan" style="width:${L/mx*100}%"></div></div><div class="row"><span>Deposits <b>₹${D.toFixed(0)}</b></span><div class="bar dep" style="width:${D/mx*100}%"></div></div><p class="gap ${g>0?'bad':'good'}">${g>0?'Gap of ₹'+g.toFixed(0)+' filled by costly borrowing':'No gap: ₹'+(-g).toFixed(0)+' of deposits spare to lend'}</p></div>`};
+  $('bs').innerHTML=bar('At the merger (index)',x.ld[0])+bar('Year 5 under this plan',x.ld[5]);
+  $('tb').innerHTML=Object.entries(P).map(([k,p])=>{const y=sim(p),vv=verdict(y);return `<tr class="${k===match?'me':''}"><td><b>${p.n}</b></td><td>${(y.cd[5]*100).toFixed(0)}%</td><td>${y.nim[5].toFixed(2)}%</td><td>${y.share.toFixed(0)}</td><td>${(y.inc/base*100).toFixed(0)}</td><td class="${vv[0]}">${vv[1]}</td></tr>`}).join('');
+}
+function draw(){
+  if(!cur)return;
+  line($('c1'),cur.cd.map(v=>v*100),{min:70,max:120,ticks:[70,80,90,100,110,120],unit:'%',dp:0,band:[85,90],danger:100,dangerLabel:'100%: lends more than it holds',actual:[[0,110,'Jul 2023: ~110%'],[1.75,96,'Mar 2025: ~96%']]});
+  line($('c2'),cur.nim,{min:2,max:4.4,ticks:[2,2.5,3,3.5,4],unit:'%',dp:2,danger:4.1,dangerLabel:'4.1% before merger'});
+}
+function apply(k){const p=P[k];ids.forEach(i=>$(i).value=p[i]);render()}
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.p)));
+ids.forEach(i=>$(i).addEventListener('input',render));
+const ro=new ResizeObserver(draw);ro.observe($('c1'));
+apply('R');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
