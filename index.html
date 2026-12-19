@@ -98,7 +98,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:point
 </section>
 
 <style>
-.res{display:grid;gap:16px}
+.res{display:grid;gap:16px;align-content:start}
+@media(min-width:881px){.main>.card{position:sticky;top:12px;align-self:start}.story-on .main>.card{top:110px}}
 .hero{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:16px;align-items:center}
 @media(max-width:620px){.hero{grid-template-columns:minmax(0,1fr)}}
 .gauge{text-align:center}
@@ -124,7 +125,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:point
 <path d="M162.5 32.7 A95 95 0 0 1 210 115" stroke="#4fc1c6" stroke-width="18" fill="none"/>
 <g id="needle"><line x1="115" y1="115" x2="115" y2="34" stroke="#eef1fb" stroke-width="5" stroke-linecap="round"/></g>
 <circle cx="115" cy="115" r="9" fill="#eef1fb"/>
-</svg><b id="gs"></b><span>Bank health score, year 5</span></div>
+</svg><b id="gs"></b><span id="gl">Bank health score, year 5</span></div>
 <div class="verdict" id="vd"><h3 id="vh"></h3><p id="vp"></p></div>
 </div>
 <div class="kpis">
@@ -133,16 +134,34 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:point
 <div class="kpi"><span>Loan market share</span><b id="k3"></b><i id="k3n"></i></div>
 <div class="kpi"><span>5-year interest income</span><b id="k4"></b><i>index, Option A = 100</i></div>
 </div>
+<div class="play">
+<div class="card">
+<h2>The money tanks</h2>
+<p class="sub">Blue is money lent out. Teal is money people deposited. If blue is taller, the red striped part must be borrowed at a high cost.</p>
+<div class="tanks">
+<div class="tank"><div class="tube"><div class="fill f-loan" id="tl"></div></div><b id="tlv"></b><span>Loans</span></div>
+<div class="tank"><div class="tube"><div class="fill f-dep" id="td"></div><div class="borrow" id="tb"></div></div><b id="tdv"></b><span>Deposits</span></div>
+</div>
+<p class="gapline" id="gapl"></p>
+</div>
+<div class="card">
+<div class="yearbar"><button class="btn hot" id="playb">Play 5 years</button><input type="range" id="yr" min="0" max="5" step="1" value="5" aria-label="Year"><span id="yl"></span></div>
+<div class="charts">
+<div class="chart"><h3>Credit-deposit ratio</h3><p>₹ lent per ₹100 of deposits. Target band 85–90. White rings are HDFC Bank's real figures.</p><svg id="c1" role="img" aria-label="Credit-deposit ratio over five years"></svg></div>
+<div class="chart"><h3>Net interest margin</h3><p>Profit on lending, %. It was 4.1% before the merger.</p><svg id="c2" role="img" aria-label="Net interest margin over five years"></svg></div>
+</div>
+</div>
+</div>
 </section>
 </main>
 
 <style>
-.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;padding-bottom:24px}
-@media(max-width:880px){.play{grid-template-columns:minmax(0,1fr)}}
+.play{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.6fr);gap:16px}
+@media(max-width:1100px){.play{grid-template-columns:minmax(0,1fr)}}
 .play h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:4px}
 .play .sub{color:var(--soft);margin:0 0 14px;font-size:14px}
-.tanks{display:flex;gap:28px;justify-content:center;align-items:flex-end;height:270px;padding-top:10px}
-.tank{width:110px;display:flex;flex-direction:column;align-items:center}
+.tanks{display:flex;gap:22px;justify-content:center;align-items:flex-end;height:270px;padding-top:10px}
+.tank{width:96px;display:flex;flex-direction:column;align-items:center}
 .tube{position:relative;width:100%;height:220px;border:3px solid var(--line);border-top:none;border-radius:0 0 18px 18px;overflow:hidden;background:#0e1838}
 .fill{position:absolute;left:0;right:0;bottom:0;transition:height .6s cubic-bezier(.3,1.2,.5,1)}
 .fill::after{content:"";position:absolute;left:-50%;top:-6px;width:200%;height:12px;background:inherit;border-radius:45%;animation:wave 3s linear infinite;opacity:.7}
@@ -161,24 +180,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yellow);cursor:point
 .chart svg{width:100%;height:220px;display:block}
 svg text{font-family:'Red Hat Text',Arial,sans-serif;font-size:12px;fill:var(--soft)}
 </style>
-<section class="wrap play">
-<div class="card">
-<h2>The money tanks</h2>
-<p class="sub">Blue is money lent out. Teal is money people deposited. If blue is taller, the red striped part must be borrowed at a high cost.</p>
-<div class="tanks">
-<div class="tank"><div class="tube"><div class="fill f-loan" id="tl"></div></div><b id="tlv"></b><span>Loans</span></div>
-<div class="tank"><div class="tube"><div class="fill f-dep" id="td"></div><div class="borrow" id="tb"></div></div><b id="tdv"></b><span>Deposits</span></div>
-</div>
-<p class="gapline" id="gapl"></p>
-</div>
-<div class="card">
-<div class="yearbar"><button class="btn hot" id="playb">Play 5 years</button><input type="range" id="yr" min="0" max="5" step="1" value="5" aria-label="Year"><span id="yl"></span></div>
-<div class="charts">
-<div class="chart"><h3>Credit-deposit ratio</h3><p>₹ lent per ₹100 of deposits. Target band 85–90. White rings are HDFC Bank's real figures.</p><svg id="c1" role="img" aria-label="Credit-deposit ratio over five years"></svg></div>
-<div class="chart"><h3>Net interest margin</h3><p>Profit on lending, %. It was 4.1% before the merger.</p><svg id="c2" role="img" aria-label="Net interest margin over five years"></svg></div>
-</div>
-</div>
-</section>
 
 <style>
 .band{padding:4px 0 36px}
@@ -259,7 +260,7 @@ function tween(to,ms){
   tw=requestAnimationFrame(step);
 }
 
-let year=5,cur=null;
+let year=5,cur=null,day0=false;
 function line(svg,series,opt){
   const W=svg.clientWidth||600,H=220,pl=42,pr=14,pt=14,pb=28;
   const x=i=>pl+(W-pl-pr)*i/5,y=v=>pt+(H-pt-pb)*(1-(clamp(v,opt.min,opt.max)-opt.min)/(opt.max-opt.min));
@@ -287,6 +288,8 @@ function paint(){
   $('tlv').textContent='₹'+L.toFixed(0);$('tdv').textContent='₹'+D.toFixed(0);
   $('gapl').innerHTML=gap>0.5?`<span class="bad">Gap of ₹${gap.toFixed(0)} borrowed at a high cost</span>`:`<span class="good">No gap: ₹${(-gap).toFixed(0)} of deposits spare to lend</span>`;
   $('yl').textContent=year?'Year '+year:'Merger';
+  const lab=document.querySelectorAll('.kpi span'),L5=['CD ratio, year 5','Margin (NIM), year 5','Loan market share','5-year interest income'],L0=['CD ratio, merger day','Margin, first quarter','Loan market share','5-year interest income'];lab.forEach((e,i)=>e.textContent=(day0?L0:L5)[i]);$('gl').textContent=day0?'Bank health, merger day':'Bank health score, year 5';
+  if(day0){const n0=calcNim(1.10,32,0);$('k1').textContent='110%';$('k1').className='bad';$('k1n').textContent='above 100%: risky';$('k2').textContent=n0.toFixed(2)+'%';$('k2').className='warn';$('k2n').textContent='down from 4.1% before';$('k3').textContent='100';$('k3').className='';$('k3n').textContent='starting point';$('k4').textContent='—';$('needle').style.transform='rotate(-54deg)';$('gs').textContent='20 · Stressed';$('gs').className='bad';return}
   const r=x.cd[5]*100,m=x.nim[5],sc=Math.round(x.score);
   $('k1').textContent=r.toFixed(0)+'%';$('k1').className=r>100?'bad':r>92||r<82?'warn':'good';$('k1n').textContent=r>100?'above 100%: risky':r<82?'deposits sitting idle':r>92?'above target':'in the target band';
   $('k2').textContent=m.toFixed(2)+'%';$('k2').className=m<3.2?'bad':m<3.6?'warn':'good';$('k2n').textContent=(m>=3.4?'+':'')+(m-3.4).toFixed(2)+' vs 3.4% at merger';
@@ -323,7 +326,7 @@ function playYears(){
 /* story */
 let si=-1,stimer=0;
 function story(i){
-  si=i;clearTimeout(stimer);
+  si=i;clearTimeout(stimer);day0=!STORY[i].p;document.body.classList.add('story-on');
   $('story').classList.add('on');
   const s=STORY[i];$('st').textContent=s.t;$('ss').textContent=s.s;
   $('sdots').innerHTML=STORY.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('');
@@ -331,7 +334,7 @@ function story(i){
   if(s.p)apply(s.p,i===STORY.length-1);else{ids.forEach(id=>$(id).value=P.A[id]);render();clearInterval(pt);year=0;$('yr').value=0;paint();document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('hot'));$('vh').textContent='Merger day: the gap opens';$('vh').className='bad';$('vp').textContent='₹110 lent for every ₹100 deposited. Choose a strategy to see what happens next.';$('vd').style.borderColor='#e8452c'}
   if(i===STORY.length-1){year=5;$('yr').value=5;paint()}
 }
-function endStory(){si=-1;$('story').classList.remove('on')}
+function endStory(){si=-1;day0=false;document.body.classList.remove('story-on');$('story').classList.remove('on');paint()}
 $('story-btn').addEventListener('click',()=>{story(0);scrollTo({top:0,behavior:'smooth'})});
 $('snext').addEventListener('click',()=>si<STORY.length-1?story(si+1):endStory());
 $('sback').addEventListener('click',()=>si>0&&story(si-1));
